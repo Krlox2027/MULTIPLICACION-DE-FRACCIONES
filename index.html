@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aventura de Fracciones - Multiplicación</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka para un aspecto infantil, redondeado y muy legible -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js para efectos de sonido amigables sin depender de archivos externos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <style>
+        /* Estilos base y tipografía infantil */
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: #FFF9F2; /* Crema pastel muy suave */
+            background-image: radial-gradient(#FDE2E4 2px, transparent 2px), radial-gradient(#E2ECE9 2px, #FFF9F2 2px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            user-select: none;
+        }
+
+        /* Animación de sacudida para respuestas incorrectas */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-10px); }
+            40%, 80% { transform: translateX(10px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Animación de salto alegre para respuestas correctas */
+        @keyframes bounce-happy {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+        .animate-happy {
+            animation: bounce-happy 0.5s ease-in-out;
+        }
+
+        /* Ocultar flechas por defecto en inputs numéricos */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Botones estilo juguete 3D pastel */
+        .btn-pastel {
+            transition: all 0.15s ease;
+            box-shadow: 0 6px 0 rgba(0, 0, 0, 0.12);
+        }
+        .btn-pastel:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4 text-slate-700">
+
+    <!-- Contenedor Principal (Simula una hoja de cuaderno gigante y colorida) -->
+    <main id="app-container" class="w-full max-w-2xl bg-white rounded-[2.5rem] shadow-xl border-8 border-[#CDEAC0] p-6 sm:p-10 relative overflow-hidden transition-colors duration-500">
+        
+        <!-- Decoraciones de esquinas (Nubes / Estrellas SVG inline) -->
+        <div class="absolute -top-6 -left-6 w-24 h-24 bg-[#FFDFD3] rounded-full opacity-60 pointer-events-none"></div>
+        <div class="absolute -bottom-8 -right-8 w-32 h-32 bg-[#D0F4DE] rounded-full opacity-60 pointer-events-none"></div>
+
+        <!-- Barra Superior: Progreso y Mezcla -->
+        <header class="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 pb-4 border-b-4 border-dashed border-[#F0EFEB]">
+            <div class="flex items-center gap-3">
+                <span class="text-3xl sm:text-4xl">🌟</span>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold text-[#6B705C]">Ejercicio <span id="current-number" class="text-[#FF8FA3] text-2xl sm:text-3xl">1</span> de 40</h1>
+                </div>
+            </div>
+
+            <!-- Barra de progreso visual -->
+            <div class="w-full sm:w-48 bg-[#F0EFEB] h-5 rounded-full overflow-hidden p-1 border-2 border-[#E2ECE9]">
+                <div id="progress-bar" class="bg-[#A0C4FF] h-full rounded-full transition-all duration-500" style="width: 2.5%;"></div>
+            </div>
+
+            <!-- Botón para mezclar de nuevo si el profesor/padre quiere reiniciar con otro orden -->
+            <button onclick="openResetModal()" title="Mezclar todos los ejercicios" class="text-sm bg-[#FFF1E6] hover:bg-[#FDE2E4] text-[#CB997E] font-semibold py-2 px-3 rounded-2xl border-2 border-[#EDDCD2] transition flex items-center gap-1">
+                <span>🔀</span> Mezclar
+            </button>
+        </header>
+
+        <!-- Área del Ejercicio (Una hoja por ejercicio) -->
+        <section id="exercise-sheet" class="relative z-10 flex flex-col items-center justify-center my-6 sm:my-10">
+            
+            <p class="text-lg sm:text-xl text-[#8D99AE] font-medium mb-6 text-center">
+                Multiplica las fracciones y escribe tu respuesta:
+            </p>
+
+            <!-- Ecuación con letras y números gigantes -->
+            <div class="flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-5xl sm:text-7xl font-bold text-slate-700 my-2">
+                
+                <!-- Primera Fracción -->
+                <div class="flex flex-col items-center bg-[#FFF1E6] px-6 py-4 rounded-3xl border-4 border-[#FCD5CE] shadow-sm">
+                    <span id="num1" class="leading-none text-[#E56B6F]">1</span>
+                    <div class="w-16 sm:w-20 h-2 bg-slate-700 rounded-full my-3"></div>
+                    <span id="den1" class="leading-none text-[#6D597A]">2</span>
+                </div>
+
+                <!-- Signo Multiplicación -->
+                <div class="text-[#FFB703] text-5xl sm:text-6xl select-none">×</div>
+
+                <!-- Segunda Fracción -->
+                <div class="flex flex-col items-center bg-[#E2ECE9] px-6 py-4 rounded-3xl border-4 border-[#BEE1E6] shadow-sm">
+                    <span id="num2" class="leading-none text-[#3D5A80]">1</span>
+                    <div class="w-16 sm:w-20 h-2 bg-slate-700 rounded-full my-3"></div>
+                    <span id="den2" class="leading-none text-[#2A9D8F]">3</span>
+                </div>
+
+                <!-- Signo Igual -->
+                <div class="text-[#FFB703] text-5xl sm:text-6xl select-none">=</div>
+
+                <!-- Cuadros para las respuestas (Sin ayuda, el niño debe escribir ambos) -->
+                <div id="answer-box-container" class="flex flex-col items-center bg-[#F8EDEB] px-5 py-4 rounded-3xl border-4 border-[#F9DCC4] shadow-inner">
+                    <label for="ans-num" class="sr-only">Numerador de respuesta</label>
+                    <input type="number" id="ans-num" inputmode="numeric" placeholder="?" autocomplete="off"
+                        class="w-24 sm:w-28 h-20 sm:h-24 text-center text-4xl sm:text-6xl font-bold bg-white text-slate-800 rounded-2xl border-4 border-[#CDB4DB] focus:border-[#FFAFCC] focus:outline-none focus:ring-4 focus:ring-[#FFC8DD]/50 transition placeholder-[#D8E2DC]">
+                    
+                    <div class="w-24 sm:w-28 h-2 bg-slate-700 rounded-full my-3"></div>
+                    
+                    <label for="ans-den" class="sr-only">Denominador de respuesta</label>
+                    <input type="number" id="ans-den" inputmode="numeric" placeholder="?" autocomplete="off"
+                        class="w-24 sm:w-28 h-20 sm:h-24 text-center text-4xl sm:text-6xl font-bold bg-white text-slate-800 rounded-2xl border-4 border-[#A2D2FF] focus:border-[#BDE0FE] focus:outline-none focus:ring-4 focus:ring-[#A2D2FF]/50 transition placeholder-[#D8E2DC]">
+                </div>
+
+            </div>
+
+            <!-- Mensaje de retroalimentación (Sin pistas matemáticas, solo ánimo o aviso) -->
+            <div id="feedback-area" class="h-12 mt-6 flex items-center justify-center">
+                <p id="feedback-text" class="text-xl sm:text-2xl font-bold text-center opacity-0 transition-opacity duration-300"></p>
+            </div>
+
+        </section>
+
+        <!-- Botones de Acción (Bloqueo estricto hasta resolver) -->
+        <footer class="relative z-10 flex flex-col sm:flex-row items-center justify-center gap-4 mt-4">
+            
+            <!-- Botón Comprobar -->
+            <button id="check-btn" onclick="checkAnswer()" 
+                class="w-full sm:w-auto flex-1 bg-[#FFAFCC] hover:bg-[#FF9EBB] text-white text-2xl sm:text-3xl font-bold py-4 px-8 rounded-3xl btn-pastel border-4 border-[#FF8FAB] cursor-pointer">
+                ✨ Comprobar
+            </button>
+
+            <!-- Botón Siguiente Hoja (Bloqueado/Deshabilitado hasta acertar) -->
+            <button id="next-btn" onclick="nextExercise()" disabled
+                class="w-full sm:w-auto flex-1 bg-slate-200 text-slate-400 border-4 border-slate-300 text-2xl sm:text-3xl font-bold py-4 px-8 rounded-3xl cursor-not-allowed transition-all duration-300 flex items-center justify-center gap-2">
+                <span id="lock-icon">🔒</span> Siguiente Hoja ➔
+            </button>
+
+        </footer>
+
+    </main>
+
+    <!-- Pantalla Final de Felicitación (Oculta hasta completar los 40) -->
+    <div id="victory-screen" class="hidden w-full max-w-2xl bg-white rounded-[2.5rem] shadow-2xl border-8 border-[#FFD166] p-8 sm:p-12 text-center relative overflow-hidden">
+        <div class="text-7xl sm:text-8xl mb-4 animate-bounce">🏆🎉</div>
+        <h2 class="text-3xl sm:text-5xl font-bold text-[#FF8FA3] mb-4">¡Lo lograste!</h2>
+        <p class="text-xl sm:text-2xl text-slate-600 mb-8">
+            Has completado los <span class="font-bold text-[#2A9D8F]">40 ejercicios</span> de multiplicación de fracciones. ¡Eres un genio de las matemáticas!
+        </p>
+        <button onclick="initApp()" class="bg-[#A0C4FF] hover:bg-[#8EB8FF] text-white text-2xl sm:text-3xl font-bold py-4 px-10 rounded-3xl btn-pastel border-4 border-[#72A5FF] cursor-pointer">
+            🔄 Jugar de nuevo (Mezclar)
+        </button>
+    </div>
+
+    <!-- Modal personalizado para confirmar reinicio (Sin usar confirm() nativo) -->
+    <div id="reset-modal" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl border-8 border-[#FFDFD3] p-6 sm:p-8 max-w-md w-full text-center shadow-2xl">
+            <div class="text-5xl mb-3">🔀</div>
+            <h3 class="text-2xl font-bold text-slate-700 mb-2">¿Mezclar ejercicios?</h3>
+            <p class="text-lg text-slate-500 mb-6">Se crearán 40 ejercicios nuevos en otro orden y volverás a la hoja 1.</p>
+            <div class="flex gap-4 justify-center">
+                <button onclick="closeResetModal()" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 px-4 rounded-2xl text-lg transition cursor-pointer">
+                    Cancelar
+                </button>
+                <button onclick="confirmReset()" class="flex-1 bg-[#FFAFCC] hover:bg-[#FF9EBB] text-white font-bold py-3 px-4 rounded-2xl text-lg btn-pastel border-2 border-[#FF8FAB] cursor-pointer">
+                    ¡Sí, mezclar!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Configuración y Estado Global de la Aplicación
+         */
+        const TOTAL_EXERCISES = 40;
+        let exercises = [];
+        let currentIndex = 0;
+        let isCurrentSolved = false;
+
+        // Paleta de colores pastel para el borde de cada "hoja" y dar variedad visual
+        const pastelBorders = [
+            '#CDEAC0', '#FFDFD3', '#BDE0FE', '#FFC8DD', '#FDE4CF', '#D0F4DE', '#E2ECE9', '#FFF1E6'
+        ];
+
+        /**
+         * Efectos de sonido sintetizados con Tone.js (sin URLs externas)
+         */
+        function playSound(type) {
+            try {
+                // Iniciar contexto de audio si el navegador lo suspendió
+                if (Tone.context.state !== 'running') {
+                    Tone.start();
+                }
+                const synth = new Tone.Synth({
+                    oscillator: { type: 'triangle' },
+                    envelope: { attack: 0.02, decay: 0.1, sustain: 0.1, release: 0.3 }
+                }).toDestination();
+
+                const now = Tone.now();
+                if (type === 'success') {
+                    // Arpegio alegre ascendente
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "8n", now + 0.2);
+                } else if (type === 'error') {
+                    // Tono suave grave
+                    synth.triggerAttackRelease("E3", "8n", now);
+                    synth.triggerAttackRelease("D3", "8n", now + 0.15);
+                } else if (type === 'victory') {
+                    // Fanfarria final
+                    synth.triggerAttackRelease("C5", "8n", now);
+                    synth.triggerAttackRelease("E5", "8n", now + 0.15);
+                    synth.triggerAttackRelease("G5", "8n", now + 0.3);
+                    synth.triggerAttackRelease("C6", "4n", now + 0.45);
+                }
+            } catch (e) {
+                // Silenciar errores si el dispositivo tiene el audio bloqueado
+                console.warn("Audio no disponible:", e);
+            }
+        }
+
+        /**
+         * Calcula el Máximo Común Divisor (MCD) para validar fracciones equivalentes/simplificadas
+         */
+        function gcd(a, b) {
+            a = Math.abs(a);
+            b = Math.abs(b);
+            while (b) {
+                let t = b;
+                b = a % b;
+                a = t;
+            }
+            return a;
+        }
+
+        /**
+         * Genera 40 ejercicios únicos y mezclados con números pequeños (1 al 6)
+         */
+        function generateExercises() {
+            const pool = [];
+            // Creamos combinaciones con números pequeños (numeradores 1-5, denominadores 2-6)
+            for (let n1 = 1; n1 <= 5; n1++) {
+                for (let d1 = 2; d1 <= 6; d1++) {
+                    if (n1 === d1) continue; // Evitar fracciones iguales a 1 (ej. 2/2) para mayor variedad
+                    for (let n2 = 1; n2 <= 5; n2++) {
+                        for (let d2 = 2; d2 <= 6; d2++) {
+                            if (n2 === d2) continue;
+                            pool.push({ n1, d1, n2, d2 });
+                        }
+                    }
+                }
+            }
+
+            // Algoritmo de mezcla Fisher-Yates para aleatoriedad real
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+
+            // Seleccionamos los primeros 40 ejercicios mezclados
+            exercises = pool.slice(0, TOTAL_EXERCISES);
+        }
+
+        /**
+         * Renderiza el ejercicio actual en la pantalla ("hoja")
+         */
+        function renderExercise() {
+            isCurrentSolved = false;
+            const ex = exercises[currentIndex];
+
+            // Actualizar textos de la fracción
+            document.getElementById('num1').textContent = ex.n1;
+            document.getElementById('den1').textContent = ex.d1;
+            document.getElementById('num2').textContent = ex.n2;
+            document.getElementById('den2').textContent = ex.d2;
+
+            // Actualizar contador y barra de progreso
+            document.getElementById('current-number').textContent = currentIndex + 1;
+            const progressPercent = ((currentIndex + 1) / TOTAL_EXERCISES) * 100;
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+
+            // Cambiar el color pastel del borde de la hoja suavemente
+            const appContainer = document.getElementById('app-container');
+            appContainer.style.borderColor = pastelBorders[currentIndex % pastelBorders.length];
+
+            // Limpiar y habilitar cuadros de respuesta
+            const ansNum = document.getElementById('ans-num');
+            const ansDen = document.getElementById('ans-den');
+            ansNum.value = '';
+            ansDen.value = '';
+            ansNum.disabled = false;
+            ansDen.disabled = false;
+            ansNum.classList.remove('bg-[#D0F4DE]', 'border-[#52B788]');
+            ansDen.classList.remove('bg-[#D0F4DE]', 'border-[#52B788]');
+
+            // Ocultar mensaje de feedback
+            const feedbackText = document.getElementById('feedback-text');
+            feedbackText.classList.add('opacity-0');
+            feedbackText.textContent = '';
+
+            // Configurar botón Comprobar activo
+            const checkBtn = document.getElementById('check-btn');
+            checkBtn.disabled = false;
+            checkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            checkBtn.classList.add('cursor-pointer');
+
+            // Bloquear botón Siguiente Hoja estrictamente
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = true;
+            nextBtn.className = "w-full sm:w-auto flex-1 bg-slate-200 text-slate-400 border-4 border-slate-300 text-2xl sm:text-3xl font-bold py-4 px-8 rounded-3xl cursor-not-allowed transition-all duration-300 flex items-center justify-center gap-2";
+            nextBtn.innerHTML = `<span id="lock-icon">🔒</span> ${currentIndex === TOTAL_EXERCISES - 1 ? 'Terminar' : 'Siguiente Hoja ➔'}`;
+
+            // Enfocar automáticamente el primer cuadro de respuesta
+            setTimeout(() => ansNum.focus(), 100);
+        }
+
+        /**
+         * Muestra mensajes amigables en pantalla
+         */
+        function showFeedback(message, isSuccess) {
+            const feedbackText = document.getElementById('feedback-text');
+            feedbackText.textContent = message;
+            feedbackText.className = `text-xl sm:text-2xl font-bold text-center transition-opacity duration-300 opacity-100 ${
+                isSuccess ? 'text-[#2A9D8F]' : 'text-[#E56B6F]'
+            }`;
+        }
+
+        /**
+         * Valida la respuesta ingresada por el estudiante
+         */
+        function checkAnswer() {
+            if (isCurrentSolved) return;
+
+            const ansNumInput = document.getElementById('ans-num');
+            const ansDenInput = document.getElementById('ans-den');
+            const boxContainer = document.getElementById('answer-box-container');
+
+            const userNum = parseInt(ansNumInput.value, 10);
+            const userDen = parseInt(ansDenInput.value, 10);
+
+            // Validar que ambos campos tengan números válidos
+            if (isNaN(userNum) || isNaN(userDen)) {
+                playSound('error');
+                showFeedback("¡Escribe ambos números en los cuadros! ✏️", false);
+                triggerShake(boxContainer);
+                if (isNaN(userNum)) ansNumInput.focus();
+                else ansDenInput.focus();
+                return;
+            }
+
+            if (userDen === 0) {
+                playSound('error');
+                showFeedback("El número de abajo no puede ser cero 🙈", false);
+                triggerShake(boxContainer);
+                ansDenInput.focus();
+                return;
+            }
+
+            // Calcular resultado esperado
+            const ex = exercises[currentIndex];
+            const exactNum = ex.n1 * ex.n2;
+            const exactDen = ex.d1 * ex.d2;
+
+            // Aceptamos tanto el resultado directo (ej. 2/6) como el simplificado equivalente (ej. 1/3)
+            const isCorrect = (userNum * exactDen === userDen * exactNum) && (userNum > 0 && userDen > 0);
+
+            if (isCorrect) {
+                isCurrentSolved = true;
+                playSound('success');
+                
+                // Mensajes positivos variados
+                const praises = ["¡Excelente! 🌟", "¡Muy bien hecho! 🎉", "¡Fantástico! 🚀", "¡Eres genial! ⭐", "¡Respuesta correcta! 🎈"];
+                const randomPraise = praises[Math.floor(Math.random() * praises.length)];
+                showFeedback(randomPraise, true);
+
+                // Estilizar cuadros como completados
+                ansNumInput.disabled = true;
+                ansDenInput.disabled = true;
+                ansNumInput.classList.add('bg-[#D0F4DE]', 'border-[#52B788]');
+                ansDenInput.classList.add('bg-[#D0F4DE]', 'border-[#52B788]');
+
+                // Animación de celebración
+                boxContainer.classList.remove('animate-happy');
+                void boxContainer.offsetWidth;
+                boxContainer.classList.add('animate-happy');
+
+                // Deshabilitar botón comprobar
+                const checkBtn = document.getElementById('check-btn');
+                checkBtn.disabled = true;
+                checkBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                checkBtn.classList.remove('cursor-pointer');
+
+                // Desbloquear botón Siguiente Hoja
+                const nextBtn = document.getElementById('next-btn');
+                nextBtn.disabled = false;
+                nextBtn.className = "w-full sm:w-auto flex-1 bg-[#95D5B2] hover:bg-[#74C69D] text-white border-4 border-[#52B788] text-2xl sm:text-3xl font-bold py-4 px-8 rounded-3xl btn-pastel cursor-pointer transition-all duration-300 flex items-center justify-center gap-2";
+                nextBtn.innerHTML = `<span>🔓</span> ${currentIndex === TOTAL_EXERCISES - 1 ? '¡Ver Premio! 🏆' : 'Siguiente Hoja ➔'}`;
+                nextBtn.focus();
+
+            } else {
+                playSound('error');
+                showFeedback("¡Ups! Revisa tu multiplicación e intenta otra vez 💪", false);
+                triggerShake(boxContainer);
+                ansNumInput.select();
+            }
+        }
+
+        /**
+         * Efecto visual de vibración
+         */
+        function triggerShake(element) {
+            element.classList.remove('animate-shake');
+            void element.offsetWidth; // Reiniciar animación CSS
+            element.classList.add('animate-shake');
+        }
+
+        /**
+         * Avanza al siguiente ejercicio únicamente si el actual está resuelto
+         */
+        function nextExercise() {
+            if (!isCurrentSolved) return;
+
+            if (currentIndex < TOTAL_EXERCISES - 1) {
+                currentIndex++;
+                renderExercise();
+            } else {
+                // Mostrar pantalla final al completar los 40
+                playSound('victory');
+                document.getElementById('app-container').classList.add('hidden');
+                document.getElementById('victory-screen').classList.remove('hidden');
+            }
+        }
+
+        /**
+         * Control del Modal de Reinicio/Mezcla
+         */
+        function openResetModal() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmReset() {
+            closeResetModal();
+            initApp();
+        }
+
+        /**
+         * Inicializa o reinicia toda la aplicación
+         */
+        function initApp() {
+            currentIndex = 0;
+            generateExercises();
+            document.getElementById('victory-screen').classList.add('hidden');
+            document.getElementById('app-container').classList.remove('hidden');
+            renderExercise();
+        }
+
+        /**
+         * Soporte para teclado (Enter para pasar de numerador a denominador o comprobar)
+         */
+        document.getElementById('ans-num').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('ans-den').focus();
+            }
+        });
+
+        document.getElementById('ans-den').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (!isCurrentSolved) {
+                    checkAnswer();
+                } else {
+                    nextExercise();
+                }
+            }
+        });
+
+        // Arrancar al cargar la página
+        window.onload = initApp;
+    </script>
+</body>
+</html>
